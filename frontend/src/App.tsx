@@ -1,0 +1,71 @@
+import { Canvas, useFrame } from '@react-three/fiber';
+import { Float, Stars, OrbitControls, Html, Sparkles } from '@react-three/drei';
+import { motion } from 'framer-motion';
+import { Activity, AlertTriangle, AudioWaveform, BrainCircuit, Cpu, Gauge, Layers3, Radar, ShieldCheck, Sparkles as SparkIcon, Target, Zap } from 'lucide-react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import type { Mesh } from 'three';
+import './App.css';
+
+type Candle = { time:number; open:number; high:number; low:number; close:number; tick_volume:number; spread:number };
+type MarketData = { symbol:string; description:string; bid:number; ask:number; spread:number; last_tick_time:number; timeframes:Record<string,Candle[]>; server_time:string };
+type Analysis = { direction:string; score:number; trend:string; rsi:number|null; ema20:number|null; ema50:number|null; atr:number|null; support:number|null; resistance:number|null; rationale:string[]; agents:Record<string,{status:string;detail:string}>; data_quality:string };
+const names = [
+  {name:'SPOTTER',role:'Surveillance & détection',icon:Radar,color:'#42d8ff'},
+  {name:'EDGE',role:'Structure & indicateurs',icon:BrainCircuit,color:'#7c9dff'},
+  {name:'PRIOR',role:'Contexte de marché',icon:Layers3,color:'#c59aff'},
+  {name:'KELLY',role:'Contrôle du risque',icon:ShieldCheck,color:'#51e0b0'},
+  {name:'TAKER',role:'Synthèse décisionnelle',icon:Target,color:'#f4c66d'},
+  {name:'CLOSER',role:'Suivi & invalidation',icon:Activity,color:'#ff8c9e'},
+];
+function Core(){
+ const core=useRef<Mesh>(null);const inner=useRef<Mesh>(null);const shell=useRef<Mesh>(null);
+ const ring=useRef<Mesh>(null);const ring2=useRef<Mesh>(null);const ring3=useRef<Mesh>(null);
+ const orbit=useRef<Mesh>(null);const pulse=useRef<Mesh>(null);
+ useFrame((state,delta)=>{
+  const t=state.clock.elapsedTime;
+  if(core.current){core.current.rotation.y+=delta*.48;core.current.rotation.x+=delta*.19;core.current.rotation.z=Math.sin(t*.7)*.12;core.current.scale.setScalar(1+Math.sin(t*2.4)*.035)}
+  if(inner.current){inner.current.rotation.y-=delta*.72;inner.current.rotation.x+=delta*.31;inner.current.scale.setScalar(.68+Math.sin(t*3.2)*.045)}
+  if(shell.current){shell.current.rotation.y+=delta*.22;shell.current.rotation.z-=delta*.36}
+  if(ring.current){ring.current.rotation.z+=delta*.48;ring.current.rotation.x=Math.sin(t*.55)*.18+1.05}
+  if(ring2.current){ring2.current.rotation.y-=delta*.42;ring2.current.rotation.x+=delta*.13}
+  if(ring3.current){ring3.current.rotation.z-=delta*.24;ring3.current.rotation.y+=delta*.3}
+  if(orbit.current){orbit.current.rotation.y+=delta*.82;orbit.current.rotation.x=Math.sin(t*.8)*.22}
+  if(pulse.current){const k=1+((Math.sin(t*2.1)+1)*.5)*.22;pulse.current.scale.setScalar(k)}
+ });
+ return <group>
+  <Float speed={2.1} rotationIntensity={.24} floatIntensity={.42}>
+   <mesh ref={pulse}><sphereGeometry args={[1.16,48,48]}/><meshBasicMaterial color="#087dff" transparent opacity={.055} side={2}/></mesh>
+   <mesh ref={core}><icosahedronGeometry args={[1.02,5]}/><meshStandardMaterial color="#168cff" emissive="#087dff" emissiveIntensity={3.6} wireframe transparent opacity={.95}/></mesh>
+   <mesh ref={inner} scale={.68}><icosahedronGeometry args={[1,4]}/><meshPhysicalMaterial color="#147dff" emissive="#006dff" emissiveIntensity={2.5} metalness={.25} roughness={.12} clearcoat={1} transparent opacity={.82}/></mesh>
+   <mesh ref={shell} scale={1.18}><icosahedronGeometry args={[1,2]}/><meshBasicMaterial color="#78dfff" wireframe transparent opacity={.36}/></mesh>
+   <mesh><sphereGeometry args={[.36,48,48]}/><meshBasicMaterial color="#58dfff" transparent opacity={.18}/></mesh>
+   <mesh ref={ring} rotation={[1.05,.2,0]}><torusGeometry args={[1.43,.018,16,220]}/><meshBasicMaterial color="#19dfff"/></mesh>
+   <mesh ref={ring2} rotation={[.5,.8,.4]}><torusGeometry args={[1.68,.014,12,220]}/><meshBasicMaterial color="#e4bd68"/></mesh>
+   <mesh ref={ring3} rotation={[1.2,0,.5]}><torusGeometry args={[1.92,.008,8,220]}/><meshBasicMaterial color="#328bff" transparent opacity={.72}/></mesh>
+   <group ref={orbit}>
+    <mesh position={[1.62,0,0]}><sphereGeometry args={[.075,20,20]}/><meshBasicMaterial color="#fff0ad"/></mesh>
+    <mesh position={[-1.62,0,0]}><sphereGeometry args={[.055,20,20]}/><meshBasicMaterial color="#42e7ff"/></mesh>
+    <mesh position={[0,1.62,0]}><sphereGeometry args={[.06,20,20]}/><meshBasicMaterial color="#78aaff"/></mesh>
+   </group>
+   <pointLight color="#087dff" intensity={19} distance={9}/><pointLight color="#20dfff" intensity={7} distance={5}/>
+   <Html center distanceFactor={8}><div className="core-label"><b>AURIX</b><span>MARKET INTELLIGENCE</span><i>NEURAL CORE ONLINE</i></div></Html>
+  </Float>
+  <Sparkles count={190} scale={5.8} size={3} speed={.72} color="#72e8ff"/><Sparkles count={70} scale={3.5} size={4.2} speed={1.15} color="#e4bd68"/>
+ </group>
+}
+function Scene(){return <Canvas camera={{position:[0,0,7.6],fov:43}} dpr={[1,1.7]}><color attach="background" args={['#030916']}/><ambientLight intensity={.65}/><Stars radius={75} depth={50} count={2300} factor={2.2} fade speed={.55}/><Core/><OrbitControls enableZoom={false} enablePan={false} autoRotate autoRotateSpeed={.32}/></Canvas>}
+const price=(n?:number)=>n==null||!Number.isFinite(n)?'—':n.toFixed(2);
+function App(){const [market,setMarket]=useState<MarketData|null>(null);const [analysis,setAnalysis]=useState<Analysis|null>(null);const [error,setError]=useState('');const [clock,setClock]=useState(new Date());const [tf,setTf]=useState('M5');
+ useEffect(()=>{let live=true;const load=async()=>{try{const r=await fetch('/api/market/overview?limit=250');if(!r.ok)throw new Error(`Flux marché indisponible (${r.status})`);const m:MarketData=await r.json();if(live){setMarket(m);setError('')}}catch(e){if(live)setError(e instanceof Error?e.message:'Connexion marché impossible')}};load();const a=window.setInterval(load,2500);const c=window.setInterval(()=>setClock(new Date()),1000);return()=>{live=false;clearInterval(a);clearInterval(c)}},[]);
+ useEffect(()=>{let live=true;const load=async()=>{try{const r=await fetch(`/api/intelligence/analyze?timeframe=${tf}`);if(r.ok){const d=await r.json();if(live)setAnalysis(d)}}catch{}};load();const id=window.setInterval(load,10000);return()=>{live=false;clearInterval(id)}},[tf]);
+ const candles=market?.timeframes?.[tf]??[];const change=useMemo(()=>candles.length>1?candles[candles.length-1].close-candles[candles.length-2].close:0,[candles]);const connected=!!market&&!error;const direction=analysis?.direction??'ANALYSE EN ATTENTE';
+ return <main className="cockpit"><div className="scanline"/><header className="topbar"><div className="brand"><div className="brand-mark"><img src="/aurix-logo.webp" alt="AURIX AI" />
+</div><div><div className="brand-name">AURIX <em>MARKET INTELLIGENCE</em></div><div className="brand-sub">AUTONOMOUS GOLD INTELLIGENCE SYSTEM <b>•</b> PUBLIC COCKPIT</div></div></div><div className="header-status"><div className={`live-pill ${connected?'':'offline'}`}><i/>{connected?'MARKET FEED LIVE':'MARKET FEED OFFLINE'}</div><div className="source-pill">PU PRIME DATA</div><div className="clock">{clock.toLocaleTimeString('fr-FR')}</div></div></header>
+ <section className="hero"><div><div className="eyebrow"><span/> CENTRAL COMMAND / XAUUSD</div><h1>MARKET <strong>INTELLIGENCE</strong></h1><p className="hero-copy">Six moteurs d'analyse. Une vision du marché. Une seule salle de contrôle.</p></div><div className="hero-right"><div className="system-state"><span className="state-orbit"><Cpu size={20}/></span><div><small>SYSTEM STATUS</small><b>{connected?'OPERATIONAL':'AWAITING DATA'}</b></div></div><div className="hero-time">{clock.toLocaleDateString('fr-FR',{weekday:'long',day:'2-digit',month:'long',year:'numeric'})}</div></div></section>
+ <section className="ticker-grid"><div className="ticker-main panel"><div className="ticker-head"><div><span className="eyebrow">PRIMARY INSTRUMENT</span><h2>XAUUSD <small>GOLD / US DOLLAR</small></h2></div><span className="instrument-tag">{market?.symbol??'XAUUSD.s'}</span></div><div className="price-row"><div className="big-price">{price(market?.bid)}<span className={change>=0?'up':'down'}>{change>=0?'+':''}{change.toFixed(2)} <small>LAST MOVE</small></span></div><div className="quote-box"><small>ASK</small><b>{price(market?.ask)}</b></div><div className="quote-box"><small>SPREAD</small><b>{price(market?.spread)}</b></div></div><div className="ticker-foot"><span><i/> LIVE QUOTE</span><span>LAST TICK {market?.last_tick_time?new Date(market.last_tick_time*1000).toLocaleTimeString('fr-FR'):'—'}</span><span>DATA SOURCE: PU PRIME</span></div></div><div className="metric panel"><div className="metric-icon"><AudioWaveform/></div><small>MARKET MOMENTUM</small><strong className={change>=0?'green':'red'}>{change>=0?'POSITIVE':'NEGATIVE'}</strong><span>Variation dernière bougie {tf}</span></div><div className="metric panel"><div className="metric-icon gold"><Gauge/></div><small>ANALYSIS SCORE</small><strong>{analysis?`${analysis.score}/100`:'—'}</strong><span>Score technique, pas une probabilité</span></div></section>
+ <section className="cockpit-grid"><div className="agents-panel panel"><div className="panel-heading"><div><span className="eyebrow">NEURAL NETWORK</span><h3>AGENT MATRIX</h3></div><span className="count">06 / 06</span></div><div className="agent-list">{names.map((a,i)=>{const Icon=a.icon;const info=analysis?.agents?.[a.name];return <motion.div className="agent-row" key={a.name} initial={{opacity:0,x:-12}} animate={{opacity:1,x:0}} transition={{delay:i*.07}}><div className="agent-icon" style={{'--agent':a.color} as React.CSSProperties}><Icon size={17}/></div><div className="agent-info"><b>{a.name}</b><span>{a.role}</span></div><div className="agent-state"><i className={info?'active':''}/>{info?.status??(connected?'STANDBY':'OFFLINE')}</div><div className="agent-detail">{info?.detail??'En attente du moteur d’analyse'}</div></motion.div>})}</div><div className="matrix-footer"><SparkIcon size={14}/> AGENTS CONNECTÉS AU MOTEUR DE DONNÉES</div></div>
+ <div className="core-panel panel"><div className="core-top"><span className="eyebrow">AURIX NEURAL ENGINE</span><span className="core-live"><i/> {connected?'RUNNING':'STANDBY'}</span></div><div className="scene"><Scene/></div><div className="core-bottom"><div><small>DECISION ENGINE</small><b>{direction}</b></div><div className="core-score"><strong>{analysis?.score??'—'}</strong><small> / 100</small></div></div><div className="core-rings"><span/><span/><span/></div></div>
+ <div className="decision-panel panel"><div className="panel-heading"><div><span className="eyebrow">SIGNAL INTELLIGENCE</span><h3>TACTICAL VIEW</h3></div><Zap size={18}/></div><div className={`signal-card ${analysis?.direction==='BUY'?'buy':analysis?.direction==='SELL'?'sell':''}`}><small>MARKET BIAS</small><strong>{analysis?.direction==='BUY'?'ACHAT':analysis?.direction==='SELL'?'VENTE':analysis?.direction==='NEUTRAL'?'NEUTRE':'EN ATTENTE'}</strong><span>{analysis?.trend??'Analyse multi-timeframe en attente'}</span></div><div className="tf-select"><span>TIMEFRAME</span>{['M1','M5','M15','H1','H4'].map(x=><button className={tf===x?'selected':''} onClick={()=>setTf(x)} key={x}>{x}</button>)}</div><div className="decision-stats"><div><span>RSI 14</span><b>{analysis?.rsi?.toFixed(1)??'—'}</b></div><div><span>EMA 20</span><b>{price(analysis?.ema20??undefined)}</b></div><div><span>EMA 50</span><b>{price(analysis?.ema50??undefined)}</b></div><div><span>ATR 14</span><b>{price(analysis?.atr??undefined)}</b></div></div><div className="levels"><div><span>SUPPORT</span><b>{price(analysis?.support??undefined)}</b></div><div><span>RESISTANCE</span><b>{price(analysis?.resistance??undefined)}</b></div></div><div className="rationale">{analysis?.rationale?.slice(0,3).map((r,i)=><p key={i}><i/> {r}</p>)??<p><i/> En attente de données suffisantes pour calculer les indicateurs.</p>}</div></div></section>
+ <section className="lower-grid"><div className="panel chart-panel"><div className="panel-heading"><div><span className="eyebrow">PRICE ACTION</span><h3>MARKET STRUCTURE / {tf}</h3></div><span className="chart-live"><i/> LIVE FEED</span></div><div className="candle-chart">{candles.slice(-70).map((c,i)=>{const all=candles.slice(-70);const lo=Math.min(...all.map(x=>x.low));const hi=Math.max(...all.map(x=>x.high));const range=Math.max(hi-lo,.01);const top=(hi-c.high)/range*100;const height=Math.max((c.high-c.low)/range*100,1);const bodyTop=(hi-Math.max(c.open,c.close))/range*100;const bodyHeight=Math.max(Math.abs(c.close-c.open)/range*100,1);return <div className={`candle ${c.close>=c.open?'bull':'bear'}`} key={`${c.time}-${i}`} style={{left:`${i/(Math.max(all.length-1,1))*98}%`}}><i style={{top:`${top}%`,height:`${height}%`}}/><b style={{top:`${bodyTop}%`,height:`${bodyHeight}%`}}/></div>})}{!candles.length&&<div className="empty-chart">WAITING FOR MARKET DATA</div>}</div><div className="chart-axis"><span>HISTORICAL</span><span>{candles.length} CANDLES LOADED</span><span>REAL-TIME</span></div></div><div className="panel intelligence-panel"><div className="panel-heading"><div><span className="eyebrow">SYSTEM DIAGNOSTICS</span><h3>INTELLIGENCE LOG</h3></div><Activity size={18}/></div><div className="log-line"><time>{clock.toLocaleTimeString('fr-FR')}</time><span className="log-ok">●</span><p>{connected?'Flux de cotations PuPrime reçu':'Connexion au flux en attente'}</p></div><div className="log-line"><time>ENGINE</time><span className="log-blue">●</span><p>{analysis?`Analyse ${tf} calculée — ${analysis.data_quality}`:'Moteur technique en initialisation'}</p></div><div className="log-line"><time>RISK</time><span className="log-gold">●</span><p>Mode analyse uniquement — aucun ordre envoyé</p></div><div className="risk-banner"><AlertTriangle size={16}/><span>Les signaux sont des indications techniques, pas des garanties de résultat.</span></div></div></section>
+ <footer className="footer"><div><b>AURIX</b> MARKET INTELLIGENCE <span>•</span> CENTRAL GOLD COMMAND</div><div><ShieldCheck size={13}/> PUBLIC ANALYSIS MODE <span>•</span> LIVE EXECUTION DISABLED</div></footer>{error&&<div className="error-toast"><AlertTriangle size={15}/>{error}</div>}</main>}
+export default App;
